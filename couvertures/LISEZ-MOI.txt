@@ -1,0 +1,11 @@
+Dépose ici les images de couverture.
+
+Nom du fichier = l'id du livre dans livres.js + .jpg
+Exemples :
+  1984.jpg
+  strange_houses.jpg
+  chat_sauver_livres.jpg
+
+Une image au format portrait (environ 400 x 600 pixels) donne le meilleur rendu.
+Pour une image en .png ou .webp, ajoute plutôt dans livres.js, au livre concerné :
+  couverture: "couvertures/nom-du-fichier.png",

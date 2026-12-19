@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <!-- Application installable (PWA) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="icones/favicon-32.png">
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Mes lectures">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Fiche de lecture – Carnet de Laury</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a href="#fiche" class="lien-evitement">Aller à la fiche</a>
+
+<!-- Barre de titre -->
+<header class="barre-titre">
+    <div class="barre-titre-contenu">
+        <a href="index.html" class="marque" aria-label="Carnet de lecture de Laury, accueil">
+            <span class="marque-logo" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 7.5 4 12 6c4.5-2 7.5-2 10-.5V19c-2.5-1.5-5.5-1.5-10 .5-4.5-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>
+            </span>
+            <span class="marque-texte">
+                <span class="marque-titre">Carnet de lecture</span>
+                <span class="marque-sous-titre">de Laury</span>
+            </span>
+        </a>
+        <nav class="barre-actions" aria-label="Actions de la fiche">
+            <a href="index.html" class="bouton-discret" id="lien-retour" style="gap: 0.3em">← Retour<span class="texte-long">à la liste</span></a>
+            <button type="button" class="bouton" onclick="window.print()" aria-label="Imprimer la fiche">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+                <span class="texte-long" aria-hidden="true">Imprimer la fiche</span>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<div class="fiche-page">
+    <main id="fiche" tabindex="-1"></main>
+</div>
+
+<script src="app.js"></script>
+<script src="decorations.js"></script>
+<script src="livres.js"></script>
+<script src="couvertures.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const id = new URLSearchParams(window.location.search).get("id");
+    const livre = livres.find(l => String(l.id) === id);
+    const fiche = document.getElementById("fiche");
+
+    // Si on vient de l'accueil avec une recherche, le bouton retour la conserve
+    try {
+        const precedente = new URL(document.referrer);
+        if (precedente.origin === location.origin && /(index\.html|\/)$/.test(precedente.pathname) && precedente.search) {
+            document.getElementById("lien-retour").href = "index.html" + precedente.search;
+        }
+    } catch (e) { /* pas de page précédente : on garde le lien normal */ }
+
+    if (!livre) {
+        fiche.outerHTML = `
+            <main id="fiche" class="introuvable" tabindex="-1">
+                <h1>Livre introuvable</h1>
+                <p>Ce livre n'existe pas (ou plus) dans le carnet.</p>
+                <p><a href="index.html" class="bouton">Revenir à la liste</a></p>
+            </main>`;
+        return;
+    }
+
+    document.title = `${livre.titre} – Carnet de Laury`;
+
+    const enListe = v => Array.isArray(v) ? v : (v ? [v] : []);
+    const slug = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const puces = v => enListe(v).length
+        ? `<ul class="puces">${enListe(v).map(x => `<li>${x}</li>`).join("")}</ul>`
+        : `<p>—</p>`;
+
+    fiche.dataset.genre = slug(enListe(livre.genre)[0]);
+
+    fiche.innerHTML = `
+        <div class="couverture-grande" aria-hidden="true">
+            <span class="couv-titre">${livre.titre}</span>
+            <span class="couv-auteur">${livre.auteur || ""}</span>
+            ${typeof imageCouverture === "function" ? imageCouverture(livre, true) : ""}
+        </div>
+
+        <article class="fiche-contenu">
+            <span class="tag">${enListe(livre.genre).join(", ")}</span>
+            <h1>${livre.titre}</h1>
+            <p class="fiche-auteur">${livre.auteur ? `par ${livre.auteur}` : ""}</p>
+
+            <section class="fiche-bloc" aria-labelledby="t-resume">
+                <h2 id="t-resume">Résumé</h2>
+                <p>${livre.resume || "—"}</p>
+            </section>
+
+            <div class="fiche-2col">
+                <section class="fiche-bloc" aria-labelledby="t-perso">
+                    <h2 id="t-perso">Personnages</h2>
+                    ${puces(livre.personnages)}
+                </section>
+                <section class="fiche-bloc" aria-labelledby="t-themes">
+                    <h2 id="t-themes">Thèmes</h2>
+                    ${puces(livre.themes)}
+                </section>
+            </div>
+
+            <section class="fiche-bloc avis" aria-labelledby="t-avis">
+                <h2 id="t-avis">Mon avis</h2>
+                ${livre.avis
+                    ? `<blockquote>${livre.avis}</blockquote>`
+                    : `<blockquote class="a-completer">À compléter après lecture.</blockquote>`}
+            </section>
+        </article>
+    `;
+
+    if (typeof chargerCouvertures === "function") chargerCouvertures(fiche);
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,965 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600&display=swap');
+
+/*
+  🎨 Couleurs (contrastes vérifiés, norme WCAG AA : 4,5:1 pour le texte, 3:1 pour les contours)
+  --encre        #2b2228  texte principal          → 14:1 sur le fond
+  --encre-douce  #6b5d65  texte secondaire         → 6:1
+  --accent       #8a2d5f  prune (liens, boutons)   → 8:1 ; texte blanc dessus 8:1
+  --contour      #9c8792  contour des champs       → 3,5:1
+*/
+:root {
+    --fond: #faf7f5;
+    --surface: #ffffff;
+    --encre: #2b2228;
+    --encre-douce: #6b5d65;
+    --accent: #8a2d5f;
+    --accent-fonce: #6b2350;
+    --accent-pale: #f6e8ef;
+    --ligne: #ece4e8;          /* séparateurs décoratifs */
+    --contour: #9c8792;        /* contour des champs de saisie */
+    --focus: #8a2d5f;
+
+    --rayon: 16px;
+    --rayon-petit: 10px;
+    --ombre: 0 1px 2px rgba(43, 34, 40, 0.04), 0 4px 16px rgba(43, 34, 40, 0.06);
+    --ombre-survol: 0 2px 4px rgba(43, 34, 40, 0.06), 0 12px 28px rgba(43, 34, 40, 0.12);
+
+    --police-titre: "Fraunces", Georgia, "Times New Roman", serif;
+    --police-texte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    --largeur-page: 1400px;
+
+    /* Couleur par défaut d'un genre (remplacée plus bas genre par genre) */
+    --g-texte: #6b2350;
+    --g-fond: #f6e8ef;
+    --g-couv-1: #8a2d5f;
+    --g-couv-2: #b4567f;
+}
+
+/* ---------- Une couleur par genre (étiquettes et couvertures) ---------- */
+[data-genre="cosy-fantasy"]      { --g-texte: #5b3a8c; --g-fond: #efe7fb; --g-couv-1: #5b3a8c; --g-couv-2: #7d5cb3; }
+[data-genre="cosy-mystery"]      { --g-texte: #1f5f56; --g-fond: #e2f2ef; --g-couv-1: #1f5f56; --g-couv-2: #357d72; }
+[data-genre="dark-romance"]      { --g-texte: #7a1f3d; --g-fond: #f5e1e7; --g-couv-1: #3a1420; --g-couv-2: #7a1f3d; }
+[data-genre="fantasy"]           { --g-texte: #33408f; --g-fond: #e5e9fb; --g-couv-1: #26306e; --g-couv-2: #4a5bb5; }
+[data-genre="feel-good"]         { --g-texte: #7a4d0f; --g-fond: #fbefdc; --g-couv-1: #8a5a14; --g-couv-2: #a8742c; }
+[data-genre="grands-classiques"] { --g-texte: #34444f; --g-fond: #e8ecef; --g-couv-1: #2c3a44; --g-couv-2: #56707f; }
+[data-genre="polar-thriller"]    { --g-texte: #2f2f3a; --g-fond: #e7e7ea; --g-couv-1: #1d1d24; --g-couv-2: #4a4a58; }
+[data-genre="realisme-magique"]  { --g-texte: #8a2d5f; --g-fond: #fbe4ee; --g-couv-1: #6b2350; --g-couv-2: #b4567f; }
+[data-genre="romance"]           { --g-texte: #8c3524; --g-fond: #fde6e1; --g-couv-1: #8c3524; --g-couv-2: #b5523e; }
+
+/* ========== Base ========== */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-tap-highlight-color: transparent; /* pas de flash gris au toucher sur mobile */
+    -webkit-text-size-adjust: 100%;
+}
+
+html {
+    scroll-padding-top: 90px; /* les ancres ne passent pas sous la barre de titre */
+}
+
+body {
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    font-family: var(--police-texte);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--encre);
+    background: var(--fond);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+a {
+    color: var(--accent);
+}
+
+/* Contour bien visible quand on navigue au clavier (Tab) */
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'œil */
+.visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Liens "Aller à…" : cachés, ils apparaissent au premier appui sur Tab */
+.lien-evitement {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    z-index: 100;
+    padding: 10px 18px;
+    background: var(--accent-fonce);
+    color: #fff;
+    border-radius: 0 0 var(--rayon-petit) var(--rayon-petit);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.lien-evitement:focus {
+    top: 0;
+}
+
+/* ========== Barre de titre ========== */
+
+.barre-titre {
+    position: sticky;
+    top: 0;
+    padding-top: env(safe-area-inset-top);
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--ligne);
+}
+
+.barre-titre-contenu {
+    max-width: var(--largeur-page);
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.marque {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--encre);
+    text-decoration: none;
+}
+
+.marque-logo {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #c06b93);
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.marque-texte {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.marque-titre {
+    font-family: var(--police-titre);
+    font-size: 1.3rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.marque-sous-titre {
+    font-size: 0.85rem;
+    color: var(--encre-douce);
+}
+
+.barre-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ========== Boutons ========== */
+
+.bouton,
+.bouton-contour,
+.bouton-discret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-family: var(--police-texte);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.bouton {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+}
+
+.bouton:hover {
+    background: var(--accent-fonce);
+    border-color: var(--accent-fonce);
+}
+
+.bouton-contour {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--contour);
+}
+
+.bouton-contour:hover {
+    background: var(--accent-pale);
+    border-color: var(--accent);
+}
+
+.bouton-discret {
+    background: transparent;
+    color: var(--encre);
+    border: 1px solid transparent;
+}
+
+.bouton-discret:hover {
+    background: var(--accent-pale);
+    color: var(--accent-fonce);
+}
+
+.pastille {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-pale);
+    color: var(--accent-fonce);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* ========== En-tête de l'accueil ========== */
+
+.intro {
+    max-width: var(--largeur-page);
+    margin: 0 auto;
+    padding: 48px 32px 8px;
+}
+
+.intro h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 4vw, 3.2rem);
+}
+
+.citation {
+    margin: 8px 0 0;
+    font-family: var(--police-titre);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--encre-douce);
+}
+
+.citation::before { content: "« "; }
+.citation::after  { content: " »"; }
+
+/* ========== Accueil : deux colonnes ========== */
+
+.page {
+    max-width: var(--largeur-page);
+    margin: 0 auto;
+    padding: 32px 32px 64px;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+
+main:focus {
+    outline: none; /* cible d'un lien d'évitement : pas de contour sur tout le bloc */
+}
+
+/* ---------- Colonne de gauche : filtres ---------- */
+
+.filtres {
+    position: sticky;
+    top: 92px;
+    max-height: calc(100vh - 112px);
+    overflow-y: auto;
+    padding: 22px;
+    background: var(--surface);
+    border: 1px solid var(--ligne);
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ligne) transparent;
+}
+
+.filtres details > summary {
+    font-family: var(--police-titre);
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    margin-bottom: 18px;
+}
+
+.filtres details > summary::-webkit-details-marker {
+    display: none;
+}
+
+@media (min-width: 901px) {
+    /* Sur ordinateur, le volet reste toujours ouvert */
+    .filtres details > summary {
+        pointer-events: none;
+    }
+}
+
+.champ {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 22px;
+}
+
+.champ label,
+.facette legend {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--encre-douce);
+}
+
+.champ input,
+.filtre-liste {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px 8px 40px;
+    font-family: var(--police-texte);
+    font-size: 0.95rem;
+    color: var(--encre);
+    border: 1px solid var(--contour);
+    border-radius: var(--rayon-petit);
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b5d65' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px center;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.champ input:focus,
+.filtre-liste:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-pale);
+}
+
+.filtre-liste {
+    min-height: 38px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.champ input::placeholder,
+.filtre-liste::placeholder {
+    color: var(--encre-douce);
+}
+
+.facette {
+    border: 0;
+    margin: 0 0 22px;
+    padding: 0;
+    min-width: 0;
+}
+
+.facette legend {
+    padding: 0;
+    margin-bottom: 8px;
+}
+
+.liste-choix {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Liste des auteurs : hauteur fixe, on fait défiler vers le bas */
+.liste-defilante {
+    position: relative;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--ligne);
+    border-radius: var(--rayon-petit);
+    scrollbar-width: thin;
+    scrollbar-color: var(--contour) transparent;
+}
+
+.liste-choix label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.92rem;
+}
+
+.liste-choix label:hover {
+    background: var(--fond);
+}
+
+.liste-choix input[type="radio"] {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.liste-choix label:has(input:checked) {
+    background: var(--accent-pale);
+    color: var(--accent-fonce);
+    font-weight: 600;
+}
+
+/* Pastille de couleur du genre */
+.choix-puce {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--g-couv-2);
+    flex-shrink: 0;
+}
+
+.choix-libelle {
+    flex: 1;
+}
+
+.choix-nombre {
+    font-size: 0.8rem;
+    color: var(--encre-douce);
+    font-variant-numeric: tabular-nums;
+}
+
+#reinitialiser {
+    width: 100%;
+}
+
+#reinitialiser[hidden] {
+    display: none;
+}
+
+/* ---------- Colonne de droite : livres ---------- */
+
+.barre-resultats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.compteur-resultats {
+    margin: 0;
+    color: var(--encre-douce);
+    font-size: 0.95rem;
+}
+
+.aucun-resultat {
+    padding: 64px 24px;
+    text-align: center;
+    color: var(--encre-douce);
+    background: var(--surface);
+    border: 1px dashed var(--contour);
+    border-radius: var(--rayon);
+}
+
+.aucun-resultat strong {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--police-titre);
+    font-size: 1.3rem;
+    color: var(--encre);
+}
+
+.genre-section {
+    margin-top: 36px;
+}
+
+.genre-section:first-child {
+    margin-top: 12px;
+}
+
+.genre-section h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    font-size: 1.6rem;
+}
+
+.genre-section h2::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--g-couv-2);
+}
+
+.compteur {
+    font-family: var(--police-texte);
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--encre-douce);
+}
+
+/* Les livres en grille : autant de colonnes que la largeur le permet */
+.liste-livres {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.livre {
+    position: relative;
+    height: 100%;
+    display: flex;
+    gap: 16px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--ligne);
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.livre:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ombre-survol);
+}
+
+/* Toute la carte est cliquable, mais le lien reste le titre */
+.livre h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--rayon);
+}
+
+.livre:has(a:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+.livre h3 a:focus-visible {
+    outline: none;
+}
+
+.livre-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.livre h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.livre h3 a {
+    color: var(--encre);
+    text-decoration: none;
+}
+
+.livre:hover h3 a {
+    color: var(--accent);
+}
+
+.livre-auteur {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--encre-douce);
+}
+
+.tag {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--g-fond);
+    color: var(--g-texte);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* ---------- Petite couverture générée (couleur du genre + initiale) ---------- */
+
+.couverture {
+    position: relative;
+    flex-shrink: 0;
+    width: 64px;
+    aspect-ratio: 2 / 3;
+    border-radius: 4px 8px 8px 4px;
+    background: linear-gradient(150deg, var(--g-couv-2), var(--g-couv-1));
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-family: var(--police-titre);
+    font-size: 1.8rem;
+    font-weight: 600;
+    box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.18), 0 2px 6px rgba(43, 34, 40, 0.2);
+}
+
+/* ---------- Vraie couverture (couvertures.js) posée par-dessus la couverture générée ---------- */
+
+.couverture,
+.couverture-grande {
+    overflow: hidden;
+}
+
+.couverture {
+    position: relative;
+}
+
+.couv-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0; /* invisible tant qu'elle n'est pas chargée */
+}
+
+.a-image .couv-image {
+    opacity: 1;
+}
+
+.a-image {
+    background: var(--ligne);
+}
+
+/* ========== Fiche de lecture ========== */
+
+.fiche-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 32px 64px;
+}
+
+#fiche {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+    padding: 40px;
+    background: var(--surface);
+    border: 1px solid var(--ligne);
+    border-radius: 24px;
+    box-shadow: var(--ombre);
+}
+
+.couverture-grande {
+    position: sticky;
+    top: 112px;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    padding: 28px 22px 28px 30px;
+    border-radius: 6px 14px 14px 6px;
+    background: linear-gradient(160deg, var(--g-couv-2), var(--g-couv-1));
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: inset 8px 0 0 rgba(0, 0, 0, 0.18), 0 18px 40px rgba(43, 34, 40, 0.25);
+}
+
+.couverture-grande .couv-titre {
+    font-family: var(--police-titre);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.couverture-grande .couv-auteur {
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.95;
+}
+
+.fiche-contenu h1 {
+    margin: 10px 0 4px;
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+}
+
+.fiche-auteur {
+    margin: 0 0 28px;
+    font-size: 1.1rem;
+    color: var(--encre-douce);
+}
+
+.fiche-bloc {
+    padding: 24px 0;
+    border-top: 1px solid var(--ligne);
+}
+
+.fiche-bloc h2 {
+    margin: 0 0 10px;
+    font-family: var(--police-texte);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--encre-douce);
+}
+
+.fiche-bloc p {
+    margin: 0;
+    max-width: 70ch;
+    font-size: 1.05rem;
+    line-height: 1.75;
+}
+
+.fiche-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 40px;
+}
+
+.puces {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.puces li {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--fond);
+    border: 1px solid var(--ligne);
+    font-size: 0.9rem;
+}
+
+.avis blockquote {
+    margin: 0;
+    padding: 16px 20px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0;
+    background: var(--accent-pale);
+    font-family: var(--police-titre);
+    font-size: 1.15rem;
+    font-style: italic;
+}
+
+.avis .a-completer {
+    background: var(--fond);
+    border-left-color: var(--contour);
+    color: var(--encre-douce);
+}
+
+.introuvable {
+    padding: 64px 24px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--ligne);
+    border-radius: 24px;
+}
+
+/* ========== Écrans moyens et petits ========== */
+
+@media (max-width: 900px) {
+    .barre-titre-contenu,
+    .intro,
+    .page,
+    .fiche-page {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    /* 16 px minimum : en dessous, l'iPhone zoome tout seul sur le champ */
+    .champ input,
+    .filtre-liste {
+        font-size: 16px;
+    }
+
+    .page {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding-top: 20px;
+    }
+
+    .intro {
+        padding-top: 28px;
+    }
+
+    .filtres {
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .filtres details > summary {
+        margin-bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .filtres details[open] > summary {
+        margin-bottom: 18px;
+    }
+
+    .filtres details > summary::after {
+        content: "＋";
+        font-family: var(--police-texte);
+        color: var(--accent);
+    }
+
+    .filtres details[open] > summary::after {
+        content: "－";
+    }
+
+    #fiche {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 24px;
+    }
+
+    .couverture-grande {
+        position: relative;
+        top: auto;
+        width: 160px;
+        padding: 18px 14px 18px 20px;
+    }
+
+    .couverture-grande .couv-titre {
+        font-size: 1.1rem;
+    }
+
+    .fiche-2col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .marque-sous-titre {
+        display: none;
+    }
+
+    /* Le nombre de livres est déjà affiché dans les filtres : on libère la place */
+    .barre-actions .pastille {
+        display: none;
+    }
+
+    .marque-titre {
+        font-size: 1.1rem;
+    }
+
+    .barre-titre-contenu {
+        gap: 8px;
+    }
+
+    .barre-actions {
+        gap: 4px;
+    }
+
+    .barre-actions .texte-long {
+        display: none; /* "Imprimer la fiche" → icône seule sur téléphone */
+    }
+
+    .liste-livres {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========== Une fois installée comme application ========== */
+
+@media (display-mode: standalone) {
+    #bouton-installer {
+        display: none !important;
+    }
+
+    .intro {
+        padding-top: 24px;
+    }
+
+    .intro h1 {
+        font-size: 2rem;
+    }
+}
+
+/* ========== Animations réduites (réglage système) ========== */
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+    }
+
+    .livre:hover {
+        transform: none;
+    }
+}
+
+/* ========== Impression ========== */
+
+@media print {
+    body {
+        background: #fff;
+        color: #000;
+    }
+
+    .barre-titre,
+    .lien-evitement,
+    .filtres,
+    .barre-resultats,
+    .couverture-grande {
+        display: none;
+    }
+
+    .page,
+    .fiche-page {
+        display: block;
+        padding: 0;
+        max-width: none;
+    }
+
+    #fiche {
+        display: block;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .livre {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .avis blockquote {
+        background: none;
+    }
+}
