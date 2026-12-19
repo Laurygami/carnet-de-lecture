@@ -9,7 +9,7 @@
   la nouvelle version est récupérée automatiquement à la prochaine ouverture.
 */
 
-const CACHE = "carnet-v2";
+const CACHE = "carnet-v3";
 
 // Fichiers gardés dès l'installation, pour que l'application s'ouvre hors connexion
 const FICHIERS = [
@@ -56,7 +56,9 @@ self.addEventListener("fetch", event => {
     if (url.origin !== self.location.origin) return;
 
     event.respondWith(
-        fetch(requete)
+        // "no-cache" : on redemande toujours la dernière version au serveur (sinon le
+        // téléphone peut garder une ancienne copie jusqu'à 10 minutes sur GitHub Pages)
+        fetch(requete, { cache: "no-cache" })
             .then(reponse => {
                 // On garde une copie à jour de ce qui a bien été chargé (pages, styles, couvertures…)
                 if (reponse.ok) {
