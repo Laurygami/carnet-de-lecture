@@ -6,9 +6,13 @@ Sans cette étape, le site marche comme avant (bibliothèque seule).
 1. Créer le projet
    - supabase.com → New project (plan gratuit). Note le mot de passe de la base quelque part de sûr.
 
-2. Créer les tables
+2. Créer les tables (deux fichiers, dans cet ordre)
    - Menu « SQL Editor » → New query → colle tout le contenu de base-de-donnees.sql → Run.
-   - Il doit afficher « Success ».
+   - Puis New query → colle tout le contenu de mise-a-jour-suivi.sql → Run.
+   - Chacun doit afficher « Success ».
+
+   👉 Si tu as DÉJÀ exécuté base-de-donnees.sql : exécute seulement mise-a-jour-suivi.sql.
+      (Si tu relances base-de-donnees.sql, il affichera une erreur « already exists » : c'est normal.)
 
 3. Brancher le site
    - Bouton « Connect » (en haut) ou Project Settings → API Keys.
@@ -35,4 +39,6 @@ Bon à savoir
      Authentication → Sign In / Providers → Email → « Confirm email ».
    - Un projet gratuit inutilisé pendant 7 jours est mis en pause : il suffit de le relancer
      depuis le tableau de bord.
-   - Pour ajouter un manga ou une BD au carnet : dans livres.js, mets  type: "Manga"  ou  type: "BD".
+   - Pour ajouter un manga ou une BD aux recommandations : dans livres.js, mets  type: "Manga"  ou  type: "BD".
+   - Le suivi (Ma pile, Ma librairie, Calendrier, Succès) est PRIVÉ : chaque membre ne voit que le sien.
+     Les fiches n'affichent que des totaux anonymes (« Liseuse : 3 »).

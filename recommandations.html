@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <!-- Application installable (PWA) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#f4ebe0">
+    <link rel="icon" type="image/png" href="icones/favicon-32.png">
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Mes lectures">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Recommandations – Carnet de lecture</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a href="#recherche" class="lien-evitement">Aller à la recherche</a>
+<a href="#bibliotheque" class="lien-evitement">Aller à la liste des livres</a>
+
+<header class="barre-titre" data-page="recos"></header>
+
+<div class="intro">
+    <h1>Recommandations</h1>
+    <p class="citation" id="citation"></p>
+    <nav class="sous-onglets" aria-label="Recommandations">
+        <a href="recommandations.html" aria-current="page">Les coups de cœur de Laury <span class="puce-nombre" id="total-livres"></span></a>
+        <a href="idees.html">Idées des membres</a>
+    </nav>
+</div>
+
+<div class="page">
+
+    <!-- Colonne de gauche : recherche et filtres -->
+    <aside class="filtres" aria-label="Recherche et filtres">
+        <details id="volet-filtres" open>
+            <summary>Rechercher et filtrer</summary>
+
+            <div class="champ">
+                <label for="recherche">Rechercher</label>
+                <input type="search" id="recherche" placeholder="Titre, personnage, thème…" autocomplete="off">
+            </div>
+
+            <fieldset class="facette" id="facette-type" hidden>
+                <legend>Type</legend>
+                <ul id="liste-types" class="liste-choix liste-types"></ul>
+            </fieldset>
+
+            <fieldset class="facette">
+                <legend>Genre</legend>
+                <ul id="liste-genres" class="liste-choix"></ul>
+            </fieldset>
+
+            <fieldset class="facette">
+                <legend>Auteur</legend>
+                <label for="filtre-auteurs" class="visuellement-cache">Filtrer la liste des auteurs</label>
+                <input type="search" id="filtre-auteurs" class="filtre-liste" placeholder="Filtrer les auteurs…" autocomplete="off">
+                <ul id="liste-auteurs" class="liste-choix liste-defilante" tabindex="-1"></ul>
+            </fieldset>
+
+            <button type="button" id="reinitialiser" class="bouton-contour">Effacer les filtres</button>
+        </details>
+    </aside>
+
+    <!-- Colonne de droite : les livres -->
+    <main id="bibliotheque" tabindex="-1">
+        <div class="barre-resultats">
+            <p id="compteur-resultats" class="compteur-resultats" aria-live="polite"></p>
+        </div>
+        <div id="liste"></div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<script src="communaute.js"></script>
+<script src="app.js"></script>
+<script src="decorations.js"></script>
+<script src="livres.js"></script>
+<script src="couvertures.js"></script>
+<script src="suivi.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const liste = document.getElementById("liste");
+    const champRecherche = document.getElementById("recherche");
+    const listeGenres = document.getElementById("liste-genres");
+    const listeAuteurs = document.getElementById("liste-auteurs");
+    const filtreAuteurs = document.getElementById("filtre-auteurs");
+    const compteur = document.getElementById("compteur-resultats");
+    const btnReset = document.getElementById("reinitialiser");
+    const volet = document.getElementById("volet-filtres");
+
+    const enListe = v => Array.isArray(v) ? v : (v ? [v] : []);
+    const triFr = (a, b) => a.localeCompare(b, "fr");
+    const normaliser = t => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const echapper = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    // "Polar & thriller" → "polar-thriller" (sert à choisir la couleur du genre)
+    const slug = t => normaliser(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    // Initiale pour la couverture, en sautant les articles ("Le", "La", "L'"…)
+    const initiale = titre => (titre.replace(/^(les\s|le\s|la\s|l['’]|une\s|un\s)/i, "").trim()[0] || "?").toUpperCase();
+
+    document.getElementById("total-livres").textContent = livres.length;
+
+    // Sur téléphone, le volet de filtres démarre fermé pour laisser voir les livres
+    if (window.matchMedia("(max-width: 900px)").matches) volet.open = false;
+
+    const compter = valeurs => valeurs.reduce((acc, v) => (acc[v] = (acc[v] || 0) + 1, acc), {});
+    const nbParGenre = compter(livres.flatMap(l => enListe(l.genre)));
+    const nbParAuteur = compter(livres.map(l => l.auteur).filter(Boolean));
+
+    // Listes de boutons radio (au clavier : Tab pour entrer, flèches pour choisir)
+    function construireChoix(ul, nom, comptes, libelleTous, avecPuce) {
+        const items = [["", libelleTous, livres.length], ...Object.keys(comptes).sort(triFr).map(k => [k, k, comptes[k]])];
+        ul.innerHTML = items.map(([valeur, libelle, n], i) => `
+            <li data-nom="${echapper(normaliser(libelle))}" ${avecPuce && valeur ? `data-genre="${slug(valeur)}"` : ""}>
+                <label>
+                    <input type="radio" name="${nom}" value="${echapper(valeur)}" ${i === 0 ? "checked" : ""}>
+                    ${avecPuce && valeur ? '<span class="choix-puce" aria-hidden="true"></span>' : ""}
+                    <span class="choix-libelle">${echapper(libelle)}</span>
+                    <span class="choix-nombre">${n}</span>
+                </label>
+            </li>`).join("");
+    }
+    construireChoix(listeGenres, "genre", nbParGenre, "Tous les genres", true);
+
+    // Filtre Type (Roman / Manga / BD) : affiché seulement s'il y a au moins deux types
+    const typeDe = l => l.type || "Roman";
+    const nbParType = compter(livres.map(typeDe));
+    const listeTypes = document.getElementById("liste-types");
+    if (Object.keys(nbParType).length > 1) {
+        document.getElementById("facette-type").hidden = false;
+        construireChoix(listeTypes, "type", nbParType, "Tous les types", false);
+        listeTypes.addEventListener("change", () => afficher());
+    }
+    construireChoix(listeAuteurs, "auteur", nbParAuteur, "Tous les auteurs", false);
+
+    const valeurChoisie = nom => document.querySelector(`input[name="${nom}"]:checked`)?.value || "";
+    const choisir = (nom, valeur) => {
+        const radio = [...document.querySelectorAll(`input[name="${nom}"]`)].find(r => r.value === valeur);
+        (radio || document.querySelector(`input[name="${nom}"]`)).checked = true;
+    };
+
+    // Reprendre les filtres de l'adresse (utile au retour d'une fiche)
+    const params = new URLSearchParams(location.search);
+    champRecherche.value = params.get("q") || "";
+    choisir("genre", params.get("genre") || "");
+    if (document.querySelector('input[name="type"]')) choisir("type", params.get("type") || "");
+    choisir("auteur", params.get("auteur") || "");
+
+    // Faire défiler uniquement la liste des auteurs jusqu'à l'auteur choisi
+    const coche = listeAuteurs.querySelector("input:checked");
+    if (coche && coche.value) {
+        const li = coche.closest("li");
+        listeAuteurs.scrollTop = li.offsetTop - listeAuteurs.clientHeight / 2 + li.offsetHeight / 2;
+    }
+
+    // Petit champ qui filtre la liste des auteurs
+    filtreAuteurs.addEventListener("input", () => {
+        const q = normaliser(filtreAuteurs.value.trim());
+        listeAuteurs.querySelectorAll("li").forEach((li, i) => {
+            li.hidden = i > 0 && q !== "" && !li.dataset.nom.includes(q);
+        });
+    });
+
+    const carte = livre => `
+        <li>
+            <article class="livre" data-genre="${slug(enListe(livre.genre)[0])}">
+                <div class="couverture" aria-hidden="true">${initiale(livre.titre)}${typeof imageCouverture === "function" ? imageCouverture(livre) : ""}</div>
+                <div class="livre-infos">
+                    <h3><a href="livre.html?id=${encodeURIComponent(livre.id)}">${livre.titre}</a></h3>
+                    <p class="livre-auteur">${livre.auteur}</p>
+                    <div class="etiquettes">
+                        <span class="tag">${enListe(livre.genre).join(", ")}</span>
+                        ${livre.type && livre.type !== "Roman" ? `<span class="tag-type">${livre.type}</span>` : ""}
+                        ${monStatut(livre)}
+                    </div>
+                    ${boutonPal(livre)}
+                </div>
+            </article>
+        </li>`;
+
+    // ---------- Lien avec « Ma librairie » (si connecté) ----------
+    const connecte = () => typeof Suivi !== "undefined" && Communaute.actif && Communaute.profil && Suivi.etat;
+    const monStatut = livre => {
+        if (!connecte()) return "";
+        const l = Suivi.trouverParCatalogue(livre.id);
+        return l ? Suivi.etiquetteStatut(l) : "";
+    };
+    const boutonPal = livre => {
+        if (typeof Suivi === "undefined" || !Communaute.actif || (Communaute.pret && !Communaute.profil)) return "";
+        if (connecte() && Suivi.trouverParCatalogue(livre.id)) return "";
+        return `<button type="button" class="bouton-pal" data-pal="${echapper(livre.id)}" aria-label="Ajouter « ${echapper(livre.titre)} » à ma PAL">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Ma PAL</button>`;
+    };
+
+    liste.addEventListener("click", async ev => {
+        const b = ev.target.closest("[data-pal]");
+        if (!b) return;
+        if (!Communaute.profil) { Communaute.ouvrirCompte("connexion"); return; }
+        b.disabled = true;
+        try {
+            await Suivi.ajouterDuCatalogue(b.dataset.pal, "a_lire");
+        } catch (erreur) {
+            b.disabled = false;
+            alert(Communaute.traduireErreur(erreur));
+        }
+    });
+
+    if (typeof Suivi !== "undefined" && Communaute.actif) {
+        Suivi.surMaj(() => afficher());
+        Communaute.surChangement(async ({ profil }) => {
+            if (!Communaute.pret) return;
+            try { if (profil) await Suivi.charger(true); } catch (erreur) { /* pas grave : on affiche le catalogue seul */ }
+            afficher();
+        });
+    }
+
+    function afficher() {
+        const q = normaliser(champRecherche.value.trim());
+        const genre = valeurChoisie("genre");
+        const auteur = valeurChoisie("auteur");
+        const type = valeurChoisie("type");
+
+        const p = new URLSearchParams();
+        if (type) p.set("type", type);
+        if (q) p.set("q", champRecherche.value.trim());
+        if (genre) p.set("genre", genre);
+        if (auteur) p.set("auteur", auteur);
+        history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+
+        const resultats = livres.filter(l => {
+            if (genre && !enListe(l.genre).includes(genre)) return false;
+            if (auteur && l.auteur !== auteur) return false;
+            if (type && typeDe(l) !== type) return false;
+            if (!q) return true;
+            const texte = normaliser([l.titre, l.auteur, typeDe(l), ...enListe(l.genre), ...enListe(l.personnages), ...enListe(l.themes)].join(" "));
+            return q.split(/\s+/).every(mot => texte.includes(mot));
+        });
+
+        const parGenre = {};
+        resultats.forEach(l => enListe(l.genre).forEach(g => {
+            if (genre && g !== genre) return;
+            (parGenre[g] ??= []).push(l);
+        }));
+
+        const filtreActif = q || genre || auteur || type;
+        const nb = resultats.length;
+        compteur.textContent = filtreActif
+            ? (nb ? `${nb} livre${nb > 1 ? "s" : ""} trouvé${nb > 1 ? "s" : ""}` : "Aucun résultat")
+            : `Tous les livres, classés par genre`;
+        btnReset.hidden = !filtreActif;
+
+        if (!nb) {
+            liste.innerHTML = `
+                <div class="aucun-resultat">
+                    <strong>Aucun livre ne correspond</strong>
+                    Essaie un autre mot, ou efface les filtres.
+                </div>`;
+            return;
+        }
+
+        liste.innerHTML = Object.keys(parGenre).sort(triFr).map((g, i) => {
+            const livresTries = parGenre[g].sort((a, b) => triFr(a.titre, b.titre));
+            const n = livresTries.length;
+            return `
+                <section class="genre-section" data-genre="${slug(g)}" aria-labelledby="genre-${i}">
+                    <h2 id="genre-${i}">${echapper(g)} <span class="compteur">${n} livre${n > 1 ? "s" : ""}</span></h2>
+                    <ul class="liste-livres">${livresTries.map(carte).join("")}</ul>
+                </section>`;
+        }).join("");
+
+        if (typeof chargerCouvertures === "function") chargerCouvertures(liste);
+    }
+
+    champRecherche.addEventListener("input", afficher);
+    listeGenres.addEventListener("change", afficher);
+    listeAuteurs.addEventListener("change", afficher);
+
+    btnReset.addEventListener("click", () => {
+        champRecherche.value = "";
+        filtreAuteurs.value = "";
+        filtreAuteurs.dispatchEvent(new Event("input"));
+        choisir("genre", "");
+        choisir("auteur", "");
+        if (document.querySelector('input[name="type"]')) choisir("type", "");
+        listeAuteurs.scrollTop = 0;
+        afficher();
+        champRecherche.focus();
+    });
+
+    afficher();
+});
+</script>
+
+</body>
+</html>

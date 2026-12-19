@@ -9,12 +9,16 @@
   la nouvelle version est récupérée automatiquement à la prochaine ouverture.
 */
 
-const CACHE = "carnet-v3";
+const CACHE = "carnet-v4";
 
 // Fichiers gardés dès l'installation, pour que l'application s'ouvre hors connexion
 const FICHIERS = [
     "./",
     "./index.html",
+    "./librairie.html",
+    "./recommandations.html",
+    "./calendrier.html",
+    "./succes.html",
     "./livre.html",
     "./idees.html",
     "./style.css",
@@ -23,7 +27,13 @@ const FICHIERS = [
     "./decorations.js",
     "./app.js",
     "./config.js",
+    "./ui.js",
     "./communaute.js",
+    "./suivi.js",
+    "./pile.js",
+    "./librairie.js",
+    "./calendrier.js",
+    "./succes.js",
     "./fiche-communaute.js",
     "./idees.js",
     "./manifest.webmanifest",

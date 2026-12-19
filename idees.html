@@ -6,66 +6,35 @@
 
     <!-- Application installable (PWA) -->
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f4ebe0">
     <link rel="icon" type="image/png" href="icones/favicon-32.png">
     <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Mes lectures">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>Idées &amp; PAL – Carnet de Laury</title>
+    <title>Idées des membres – Carnet de lecture</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <a href="#contenu" class="lien-evitement">Aller au contenu</a>
 
-<!-- Barre de titre -->
-<header class="barre-titre">
-    <div class="barre-titre-contenu">
-        <a href="index.html" class="marque" aria-label="Carnet de lecture de Laury, accueil">
-            <span class="marque-logo" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 7.5 4 12 6c4.5-2 7.5-2 10-.5V19c-2.5-1.5-5.5-1.5-10 .5-4.5-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>
-            </span>
-            <span class="marque-texte">
-                <span class="marque-titre">Carnet de lecture</span>
-                <span class="marque-sous-titre">de Laury</span>
-            </span>
-        </a>
-        <nav class="onglets" aria-label="Navigation principale">
-            <a href="index.html" class="onglet">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7"/></svg>
-                <span>Bibliothèque</span>
-            </a>
-            <a href="idees.html" class="onglet" aria-current="page">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
-                <span>Idées &amp; PAL</span>
-            </a>
-            <button type="button" class="onglet" id="bouton-compte" hidden>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                <span data-libelle>Connexion</span>
-            </button>
-        </nav>
-        <div class="barre-actions"></div>
-    </div>
-</header>
+<header class="barre-titre" data-page="recos"></header>
 
 <div class="intro">
-    <h1>Idées &amp; PAL</h1>
-    <p class="intro-texte">Propose des livres à Laury (romans, mangas, BD…) et partage ta pile à lire avec les autres membres.</p>
+    <h1>Recommandations</h1>
+    <p class="intro-texte">Les idées de livres proposées par les membres : romans, mangas, BD… Soutiens celles qui te tentent et ajoute-les à ta PAL.</p>
+    <nav class="sous-onglets" aria-label="Recommandations">
+        <a href="recommandations.html">Les coups de cœur de Laury</a>
+        <a href="idees.html" aria-current="page">Idées des membres</a>
+    </nav>
 </div>
 
 <main id="contenu" class="page-idees" tabindex="-1">
-
-    <div class="onglets-page" role="tablist" aria-label="Choisir une liste">
-        <button type="button" role="tab" id="tab-idees" aria-controls="panneau-idees" aria-selected="true">Idées de livres</button>
-        <button type="button" role="tab" id="tab-pal" aria-controls="panneau-pal" aria-selected="false" tabindex="-1">Piles à lire</button>
-    </div>
-
     <p class="note-discrete" id="message-inactif" hidden></p>
 
-    <!-- ===== Idées ===== -->
-    <section id="panneau-idees" role="tabpanel" aria-labelledby="tab-idees">
+    <section id="panneau-idees" aria-label="Idées de livres">
         <div class="colonnes-idees">
             <div class="carte-formulaire" id="zone-form-idee"></div>
             <div>
@@ -85,21 +54,16 @@
             </div>
         </div>
     </section>
-
-    <!-- ===== PAL ===== -->
-    <section id="panneau-pal" role="tabpanel" aria-labelledby="tab-pal" hidden>
-        <div class="colonnes-idees">
-            <div class="carte-formulaire" id="zone-form-pal"></div>
-            <div id="liste-pal" aria-live="polite"></div>
-        </div>
-    </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="ui.js"></script>
 <script src="communaute.js"></script>
 <script src="app.js"></script>
 <script src="livres.js"></script>
+<script src="couvertures.js"></script>
+<script src="suivi.js"></script>
 <script src="idees.js"></script>
 
 </body>

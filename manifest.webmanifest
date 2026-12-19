@@ -1,18 +1,52 @@
 {
     "name": "Carnet de lecture de Laury",
     "short_name": "Mes lectures",
-    "description": "Le carnet de lecture de Laury : ses livres, classés par genre, avec résumé, personnages, thèmes et avis.",
+    "description": "Suivi de lecture : objectifs, pile à lire, librairie, calendrier et succès, plus les recommandations de Laury.",
     "lang": "fr",
     "start_url": "./index.html",
     "scope": "./",
     "display": "standalone",
     "orientation": "portrait",
-    "background_color": "#faf7f5",
-    "theme_color": "#ffffff",
+    "background_color": "#f4ebe0",
+    "theme_color": "#f4ebe0",
     "icons": [
-        { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-        { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-        { "src": "icones/icone-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-        { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+        {
+            "src": "icones/icone-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icones/icone-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icones/icone-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icones/icone-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Ma pile",
+            "url": "./index.html"
+        },
+        {
+            "name": "Calendrier",
+            "url": "./calendrier.html"
+        },
+        {
+            "name": "Recommandations",
+            "url": "./recommandations.html"
+        }
     ]
 }

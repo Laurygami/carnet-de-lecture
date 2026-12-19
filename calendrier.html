@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <!-- Application installable (PWA) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#f4ebe0">
+    <link rel="icon" type="image/png" href="icones/favicon-32.png">
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Mes lectures">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Calendrier – Carnet de lecture</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a href="#contenu" class="lien-evitement">Aller au contenu</a>
+
+<header class="barre-titre" data-page="calendrier"></header>
+
+<main id="contenu" class="page-suivi" tabindex="-1">
+    <div class="intro intro-suivi">
+        <h1>Calendrier</h1>
+        <p class="intro-texte">Note tes pages lues jour après jour et regarde ton avancement.</p>
+    </div>
+    <div id="zone"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<script src="communaute.js"></script>
+<script src="app.js"></script>
+<script src="livres.js"></script>
+<script src="couvertures.js"></script>
+<script src="suivi.js"></script>
+<script src="calendrier.js"></script>
+</body>
+</html>

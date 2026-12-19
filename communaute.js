@@ -39,6 +39,8 @@ const Communaute = (() => {
         if (/password.*(at least|characters)/i.test(m)) return "Le mot de passe doit contenir au moins 6 caractères.";
         if (/rate limit|too many/i.test(m)) return "Trop d'essais d'affilée : patiente quelques minutes avant de réessayer.";
         if (/unable to validate email|invalid email/i.test(m)) return "Cette adresse e-mail ne semble pas valide.";
+        if (/suivi_membre_livre_id_key/i.test(m)) return "Ce livre est déjà dans ta librairie.";
+        if (/does not exist|could not find the (table|function)|schema cache/i.test(m)) return "La base n'est pas encore à jour : exécute le fichier supabase/mise-a-jour-suivi.sql dans Supabase (SQL Editor).";
         if (/profils_pseudo_unique|duplicate key/i.test(m)) return "Ce pseudo est déjà pris, choisis-en un autre.";
         if (/check constraint/i.test(m)) return "Le texte est vide ou trop long.";
         if (/failed to fetch|network/i.test(m)) return "Impossible de joindre le serveur. Vérifie ta connexion Internet.";
@@ -63,6 +65,7 @@ const Communaute = (() => {
 
     let session = null;
     let profil = null;          // { id, pseudo, est_admin }
+    let pret = false;           // devient vrai quand on sait si quelqu'un est connecté
     const ecouteurs = [];
 
     const surChangement = fonction => {
@@ -313,6 +316,7 @@ const Communaute = (() => {
             // Laisser Supabase finir avant d'interroger la base (recommandé par Supabase)
             setTimeout(async () => {
                 await chargerProfil();
+                pret = true;
                 prevenir();
                 if (evenement === "PASSWORD_RECOVERY") ouvrirCompte("nouveau-mdp");
             }, 0);
@@ -326,6 +330,7 @@ const Communaute = (() => {
         echapper, formatDate, traduireErreur,
         surChangement, ouvrirCompte,
         get session() { return session; },
-        get profil() { return profil; }
+        get profil() { return profil; },
+        get pret() { return pret; }
     };
 })();

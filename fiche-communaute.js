@@ -1,17 +1,11 @@
 /*
-  💬 Partie communautaire d'une fiche livre :
-    - « Lu par les membres » : chaque membre indique le format dans lequel il a lu le livre
+  💬 Partie « membres » d'une fiche livre :
+    - « Mon suivi » : ajouter le livre à sa PAL, le commencer, le noter comme lu (+ format, note…)
+    - « Lu par les membres » : nombre de lectures par format (totaux anonymes)
     - « Commentaires » : liste + formulaire
 
   Utilisé par livre.html : afficherCommunauteFiche(livreId, conteneur)
 */
-
-const FORMATS = [
-    { cle: "papier",  libelle: "Papier",       detail: "livre, manga ou BD imprimé" },
-    { cle: "liseuse", libelle: "Liseuse",      detail: "Kindle, Kobo…" },
-    { cle: "audio",   libelle: "Livre audio",  detail: "Audible, Storytel…" },
-    { cle: "ecran",   libelle: "Écran",        detail: "téléphone, tablette, ordinateur" }
-];
 
 function afficherCommunauteFiche(livreId, conteneur) {
     const C = Communaute;
@@ -30,10 +24,14 @@ function afficherCommunauteFiche(livreId, conteneur) {
     }
 
     zone.innerHTML = `
+        <section class="fiche-bloc mon-suivi" aria-labelledby="t-suivi">
+            <h2 id="t-suivi">Mon suivi</h2>
+            <div data-mon-suivi aria-live="polite"></div>
+        </section>
+
         <section class="fiche-bloc" aria-labelledby="t-lectures">
             <h2 id="t-lectures">Lu par les membres</h2>
             <ul class="compteurs-formats" data-compteurs></ul>
-            <div data-mon-format></div>
         </section>
 
         <section class="fiche-bloc" aria-labelledby="t-commentaires">
@@ -43,62 +41,92 @@ function afficherCommunauteFiche(livreId, conteneur) {
         </section>
     `;
 
+    const zSuivi = zone.querySelector("[data-mon-suivi]");
     const zCompteurs = zone.querySelector("[data-compteurs]");
-    const zMonFormat = zone.querySelector("[data-mon-format]");
     const zListe = zone.querySelector("[data-commentaires]");
     const zNb = zone.querySelector("[data-nb-commentaires]");
     const zFormulaire = zone.querySelector("[data-formulaire-commentaire]");
 
-    let lectures = [];
     let commentaires = [];
 
-    // ---------------- Formats de lecture ----------------
+    // ---------------- Mon suivi ----------------
 
-    async function chargerLectures() {
-        const { data, error } = await C.client.from("lectures").select("format, membre").eq("livre_id", livreId);
-        lectures = error ? [] : data;
-        dessinerLectures();
-    }
-
-    function dessinerLectures() {
-        const total = lectures.length;
-        zCompteurs.innerHTML = FORMATS.map(f => {
-            const n = lectures.filter(l => l.format === f.cle).length;
-            return `<li class="${n ? "" : "vide"}"><span>${f.libelle}</span> <strong>${n}</strong></li>`;
-        }).join("") + (total ? "" : `<li class="aucun">Personne ne l'a encore indiqué.</li>`);
-
-        const profil = C.profil;
-        if (!profil) {
-            zMonFormat.innerHTML = `
+    function dessinerSuivi() {
+        if (!C.profil) {
+            zSuivi.innerHTML = `
                 <p class="invitation">
-                    Tu as lu ce livre ?
-                    <button type="button" class="lien" data-connexion>Connecte-toi</button> pour indiquer dans quel format.
+                    <button type="button" class="lien" data-connexion>Connecte-toi</button>
+                    pour ajouter ce livre à ta pile, suivre ta lecture et indiquer ton format.
                 </p>`;
             return;
         }
-
-        const monFormat = lectures.find(l => l.membre === profil.id)?.format || "";
-        zMonFormat.innerHTML = `
-            <fieldset class="choix-format">
-                <legend>Et toi, tu l'as lu en :</legend>
-                <div class="pastilles-choix">
-                    ${FORMATS.map(f => `
-                        <label class="pastille-choix" title="${e(f.detail)}">
-                            <input type="radio" name="mon-format" value="${f.cle}" ${monFormat === f.cle ? "checked" : ""}>
-                            <span>${f.libelle}</span>
-                        </label>`).join("")}
-                </div>
-                ${monFormat ? `<button type="button" class="lien" data-retirer-format>Je ne l'ai pas lu (retirer)</button>` : ""}
-            </fieldset>`;
+        const l = Suivi.etat && Suivi.trouverParCatalogue(livreId);
+        if (!l) {
+            zSuivi.innerHTML = `
+                <p class="aide">Ce livre n'est pas encore dans ta librairie.</p>
+                <div class="actions-suivi">
+                    <button type="button" class="bouton" data-statut="a_lire">Ajouter à ma PAL</button>
+                    <button type="button" class="bouton-contour" data-statut="en_cours">Je le lis</button>
+                    <button type="button" class="bouton-contour" data-statut="lu">Je l'ai lu</button>
+                </div>`;
+            return;
+        }
+        zSuivi.innerHTML = `
+            <div class="suivi-resume">
+                ${Suivi.etiquetteStatut(l)}
+                ${l.format ? `<span class="tag-type">${Suivi.FORMATS[l.format]}</span>` : ""}
+                ${Suivi.etoiles(l.note)}
+            </div>
+            ${l.statut === "en_cours" ? Suivi.progression(l) : ""}
+            ${l.statut === "lu" && l.fin ? `<p class="aide">Terminé le ${UI.dateCourte(l.fin)}</p>` : ""}
+            <div class="actions-suivi">
+                ${l.statut === "a_lire" ? `<button type="button" class="bouton" data-commencer>Commencer</button>` : ""}
+                ${l.statut === "en_cours" ? `<button type="button" class="bouton" data-lire>J'ai lu</button>
+                                            <button type="button" class="bouton-contour" data-terminer>Terminé !</button>` : ""}
+                <button type="button" class="bouton-contour" data-modifier>${l.statut === "lu" && !l.format ? "Ajouter format et note" : "Modifier"}</button>
+            </div>`;
     }
 
-    zone.addEventListener("change", async event => {
-        if (event.target.name !== "mon-format") return;
-        const profil = C.profil;
-        const { error } = await C.client.from("lectures")
-            .upsert({ livre_id: livreId, membre: profil.id, format: event.target.value }, { onConflict: "livre_id,membre" });
-        if (error) alert(C.traduireErreur(error));
-        chargerLectures();
+    async function chargerSuivi() {
+        if (C.profil) {
+            try { await Suivi.charger(true); }
+            catch (erreur) { zSuivi.innerHTML = `<p class="note-discrete">${e(C.traduireErreur(erreur))}</p>`; return; }
+        }
+        dessinerSuivi();
+    }
+
+    // ---------------- Formats (totaux anonymes) ----------------
+
+    async function chargerFormats() {
+        const { data, error } = await C.client.rpc("formats_du_livre", { p_livre: livreId });
+        const lignes = error ? [] : (data || []);
+        const total = lignes.reduce((t, l) => t + Number(l.nombre), 0);
+        zCompteurs.innerHTML = Object.entries(Suivi.FORMATS).map(([cle, libelle]) => {
+            const n = Number(lignes.find(l => l.format === cle)?.nombre || 0);
+            return `<li class="${n ? "" : "vide"}"><span>${libelle}</span> <strong>${n}</strong></li>`;
+        }).join("") + (total ? "" : `<li class="aucun">Personne ne l'a encore indiqué.</li>`);
+    }
+
+    Suivi.surMaj(() => { dessinerSuivi(); chargerFormats(); });
+
+    zSuivi.addEventListener("click", async event => {
+        const b = event.target.closest("button");
+        if (!b || b.dataset.connexion !== undefined) return;
+        const l = Suivi.trouverParCatalogue(livreId);
+        try {
+            if (b.dataset.statut) {
+                if (b.dataset.statut === "lu") { Suivi.ouvrirEditeur({ livreId, statut: "lu" }); return; }
+                b.disabled = true;
+                await Suivi.ajouterDuCatalogue(livreId, b.dataset.statut);
+            }
+            else if (b.dataset.commencer !== undefined) { b.disabled = true; await Suivi.enregistrer(l.id, { statut: "en_cours", debut: UI.aujourdhui() }); }
+            else if (b.dataset.lire !== undefined) Suivi.ouvrirLecture(l);
+            else if (b.dataset.terminer !== undefined) { b.disabled = true; await Suivi.terminer(l); Suivi.ouvrirEditeur({ livre: Suivi.trouverParCatalogue(livreId) }); }
+            else if (b.dataset.modifier !== undefined) Suivi.ouvrirEditeur({ livre: l });
+        } catch (erreur) {
+            b.disabled = false;
+            alert(C.traduireErreur(erreur));
+        }
     });
 
     // ---------------- Commentaires ----------------
@@ -126,7 +154,7 @@ function afficherCommunauteFiche(livreId, conteneur) {
                             <span class="avatar" aria-hidden="true">${e(pseudo[0].toUpperCase())}</span>
                             <strong>${e(pseudo)}</strong>
                             <time datetime="${e(c.cree_le)}">${e(C.formatDate(c.cree_le))}</time>
-                            ${peutSupprimer ? `<button type="button" class="lien lien-danger" data-supprimer="${c.id}">Supprimer<span class="visuellement-cache"> le commentaire de ${e(pseudo)}</span></button>` : ""}
+                            ${peutSupprimer ? `<button type="button" class="lien lien-danger" data-supprimer-commentaire="${c.id}">Supprimer<span class="visuellement-cache"> le commentaire de ${e(pseudo)}</span></button>` : ""}
                         </div>
                         <p class="commentaire-texte">${e(c.texte)}</p>
                     </li>`;
@@ -183,22 +211,20 @@ function afficherCommunauteFiche(livreId, conteneur) {
     zone.addEventListener("click", async event => {
         if (event.target.closest("[data-connexion]")) C.ouvrirCompte("connexion");
 
-        const boutonSuppr = event.target.closest("[data-supprimer]");
+        const boutonSuppr = event.target.closest("[data-supprimer-commentaire]");
         if (boutonSuppr && confirm("Supprimer ce commentaire ? Cette action est définitive.")) {
-            const { error } = await C.client.from("commentaires").delete().eq("id", boutonSuppr.dataset.supprimer);
+            const { error } = await C.client.from("commentaires").delete().eq("id", boutonSuppr.dataset.supprimerCommentaire);
             if (error) alert(C.traduireErreur(error));
             chargerCommentaires();
         }
 
-        if (event.target.closest("[data-retirer-format]")) {
-            await C.client.from("lectures").delete().eq("livre_id", livreId).eq("membre", C.profil.id);
-            chargerLectures();
-        }
     });
 
     // Redessiner quand on se connecte / se déconnecte
     C.surChangement(() => {
-        chargerLectures();
+        if (!C.pret) return;
+        chargerSuivi();
+        chargerFormats();
         chargerCommentaires();
     });
 }
