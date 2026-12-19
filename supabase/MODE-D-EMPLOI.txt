@@ -1,0 +1,38 @@
+ACTIVER LES COMPTES, COMMENTAIRES, FORMATS ET IDÉES & PAL
+=========================================================
+
+Sans cette étape, le site marche comme avant (bibliothèque seule).
+
+1. Créer le projet
+   - supabase.com → New project (plan gratuit). Note le mot de passe de la base quelque part de sûr.
+
+2. Créer les tables
+   - Menu « SQL Editor » → New query → colle tout le contenu de base-de-donnees.sql → Run.
+   - Il doit afficher « Success ».
+
+3. Brancher le site
+   - Bouton « Connect » (en haut) ou Project Settings → API Keys.
+   - Copie le « Project URL » et la clé « publishable » (sb_publishable_…) ou « anon ».
+   - Colle-les dans config.js entre les guillemets.
+   - JAMAIS la clé « secret » ou « service_role » : elle donnerait tous les droits à n'importe qui.
+
+4. Adresse du site (pour les e-mails de confirmation)
+   - Authentication → URL Configuration
+   - Site URL : https://TON-PSEUDO.github.io/carnet-de-lecture/
+   - Redirect URLs : ajoute la même adresse avec /** à la fin
+     (et http://127.0.0.1:5500/** pour tester avec Live Server)
+
+5. Mettre en ligne
+   - Envoie tous les fichiers sur GitHub comme d'habitude (config.js compris).
+
+6. Laury administratrice (peut supprimer les commentaires et idées de tout le monde)
+   - Laury crée son compte sur le site avec le pseudo « Laury ».
+   - SQL Editor → exécute :  update public.profils set est_admin = true where pseudo = 'Laury';
+
+Bon à savoir
+   - Supabase envoie un e-mail de confirmation à l'inscription (limité à quelques e-mails/heure
+     sur le plan gratuit). Pour un petit groupe d'amis, tu peux le désactiver :
+     Authentication → Sign In / Providers → Email → « Confirm email ».
+   - Un projet gratuit inutilisé pendant 7 jours est mis en pause : il suffit de le relancer
+     depuis le tableau de bord.
+   - Pour ajouter un manga ou une BD au carnet : dans livres.js, mets  type: "Manga"  ou  type: "BD".

@@ -33,6 +33,20 @@
                 <span class="marque-sous-titre">de Laury</span>
             </span>
         </a>
+        <nav class="onglets" aria-label="Navigation principale">
+            <a href="index.html" class="onglet" aria-current="page">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7"/></svg>
+                <span>Bibliothèque</span>
+            </a>
+            <a href="idees.html" class="onglet">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+                <span>Idées &amp; PAL</span>
+            </a>
+            <button type="button" class="onglet" id="bouton-compte" hidden>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <span data-libelle>Connexion</span>
+            </button>
+        </nav>
         <div class="barre-actions">
             <button type="button" id="bouton-installer" class="bouton" hidden>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -60,6 +74,11 @@
                 <input type="search" id="recherche" placeholder="Titre, personnage, thème…" autocomplete="off">
             </div>
 
+            <fieldset class="facette" id="facette-type" hidden>
+                <legend>Type</legend>
+                <ul id="liste-types" class="liste-choix liste-types"></ul>
+            </fieldset>
+
             <fieldset class="facette">
                 <legend>Genre</legend>
                 <ul id="liste-genres" class="liste-choix"></ul>
@@ -85,6 +104,9 @@
     </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="communaute.js"></script>
 <script src="app.js"></script>
 <script src="decorations.js"></script>
 <script src="livres.js"></script>
@@ -132,6 +154,16 @@ document.addEventListener("DOMContentLoaded", () => {
             </li>`).join("");
     }
     construireChoix(listeGenres, "genre", nbParGenre, "Tous les genres", true);
+
+    // Filtre Type (Roman / Manga / BD) : affiché seulement s'il y a au moins deux types
+    const typeDe = l => l.type || "Roman";
+    const nbParType = compter(livres.map(typeDe));
+    const listeTypes = document.getElementById("liste-types");
+    if (Object.keys(nbParType).length > 1) {
+        document.getElementById("facette-type").hidden = false;
+        construireChoix(listeTypes, "type", nbParType, "Tous les types", false);
+        listeTypes.addEventListener("change", () => afficher());
+    }
     construireChoix(listeAuteurs, "auteur", nbParAuteur, "Tous les auteurs", false);
 
     const valeurChoisie = nom => document.querySelector(`input[name="${nom}"]:checked`)?.value || "";
@@ -144,6 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(location.search);
     champRecherche.value = params.get("q") || "";
     choisir("genre", params.get("genre") || "");
+    if (document.querySelector('input[name="type"]')) choisir("type", params.get("type") || "");
     choisir("auteur", params.get("auteur") || "");
 
     // Faire défiler uniquement la liste des auteurs jusqu'à l'auteur choisi
@@ -168,7 +201,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="livre-infos">
                     <h3><a href="livre.html?id=${encodeURIComponent(livre.id)}">${livre.titre}</a></h3>
                     <p class="livre-auteur">${livre.auteur}</p>
-                    <span class="tag">${enListe(livre.genre).join(", ")}</span>
+                    <div class="etiquettes">
+                        <span class="tag">${enListe(livre.genre).join(", ")}</span>
+                        ${livre.type && livre.type !== "Roman" ? `<span class="tag-type">${livre.type}</span>` : ""}
+                    </div>
                 </div>
             </article>
         </li>`;
@@ -177,8 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const q = normaliser(champRecherche.value.trim());
         const genre = valeurChoisie("genre");
         const auteur = valeurChoisie("auteur");
+        const type = valeurChoisie("type");
 
         const p = new URLSearchParams();
+        if (type) p.set("type", type);
         if (q) p.set("q", champRecherche.value.trim());
         if (genre) p.set("genre", genre);
         if (auteur) p.set("auteur", auteur);
@@ -187,8 +225,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const resultats = livres.filter(l => {
             if (genre && !enListe(l.genre).includes(genre)) return false;
             if (auteur && l.auteur !== auteur) return false;
+            if (type && typeDe(l) !== type) return false;
             if (!q) return true;
-            const texte = normaliser([l.titre, l.auteur, ...enListe(l.genre), ...enListe(l.personnages), ...enListe(l.themes)].join(" "));
+            const texte = normaliser([l.titre, l.auteur, typeDe(l), ...enListe(l.genre), ...enListe(l.personnages), ...enListe(l.themes)].join(" "));
             return q.split(/\s+/).every(mot => texte.includes(mot));
         });
 
@@ -198,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
             (parGenre[g] ??= []).push(l);
         }));
 
-        const filtreActif = q || genre || auteur;
+        const filtreActif = q || genre || auteur || type;
         const nb = resultats.length;
         compteur.textContent = filtreActif
             ? (nb ? `${nb} livre${nb > 1 ? "s" : ""} trouvé${nb > 1 ? "s" : ""}` : "Aucun résultat")
@@ -237,6 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
         filtreAuteurs.dispatchEvent(new Event("input"));
         choisir("genre", "");
         choisir("auteur", "");
+        if (document.querySelector('input[name="type"]')) choisir("type", "");
         listeAuteurs.scrollTop = 0;
         afficher();
         champRecherche.focus();

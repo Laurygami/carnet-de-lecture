@@ -32,13 +32,27 @@
                 <span class="marque-sous-titre">de Laury</span>
             </span>
         </a>
-        <nav class="barre-actions" aria-label="Actions de la fiche">
+        <nav class="onglets" aria-label="Navigation principale">
+            <a href="index.html" class="onglet" aria-current="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7"/></svg>
+                <span>Bibliothèque</span>
+            </a>
+            <a href="idees.html" class="onglet">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+                <span>Idées &amp; PAL</span>
+            </a>
+            <button type="button" class="onglet" id="bouton-compte" hidden>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <span data-libelle>Connexion</span>
+            </button>
+        </nav>
+        <div class="barre-actions">
             <a href="index.html" class="bouton-discret" id="lien-retour" style="gap: 0.3em">← Retour<span class="texte-long">à la liste</span></a>
             <button type="button" class="bouton" onclick="window.print()" aria-label="Imprimer la fiche">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
                 <span class="texte-long" aria-hidden="true">Imprimer la fiche</span>
             </button>
-        </nav>
+        </div>
     </div>
 </header>
 
@@ -46,6 +60,10 @@
     <main id="fiche" tabindex="-1"></main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="communaute.js"></script>
+<script src="fiche-communaute.js"></script>
 <script src="app.js"></script>
 <script src="decorations.js"></script>
 <script src="livres.js"></script>
@@ -92,7 +110,10 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <article class="fiche-contenu">
-            <span class="tag">${enListe(livre.genre).join(", ")}</span>
+            <div class="etiquettes">
+                <span class="tag">${enListe(livre.genre).join(", ")}</span>
+                ${livre.type && livre.type !== "Roman" ? `<span class="tag-type">${livre.type}</span>` : ""}
+            </div>
             <h1>${livre.titre}</h1>
             <p class="fiche-auteur">${livre.auteur ? `par ${livre.auteur}` : ""}</p>
 
@@ -122,6 +143,11 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     if (typeof chargerCouvertures === "function") chargerCouvertures(fiche);
+
+    // Formats de lecture et commentaires des membres
+    if (typeof afficherCommunauteFiche === "function") {
+        afficherCommunauteFiche(livre.id, fiche.querySelector(".fiche-contenu"));
+    }
 });
 </script>
 
