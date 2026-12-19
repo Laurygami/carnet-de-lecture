@@ -14,5 +14,5 @@
   simplement sans comptes ni commentaires.
 */
 
-const SUPABASE_URL = "";
-const SUPABASE_CLE = "";
+const SUPABASE_URL = "https://abglruzgabjyaizxpyha.supabase.co";
+const SUPABASE_CLE = "sb_publishable_T7H8jBAIlcimkBPCYgixdw_KD-hSbzn";
